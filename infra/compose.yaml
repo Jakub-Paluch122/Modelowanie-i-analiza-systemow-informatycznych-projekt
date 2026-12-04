@@ -27,5 +27,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  frontend:
+    profiles: [frontend]
+    build:
+      context: ../frontend
+      args:
+        FRONTEND_OUTPUT: ${MASI_FRONTEND_OUTPUT:-dist/service-desk/browser}
+    ports:
+      - "127.0.0.1:${MASI_WEB_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
 volumes:
   masi_db:
