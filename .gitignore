@@ -1,0 +1,10 @@
+.DS_Store
+tmp/
+__pycache__/
+.idea/
+**/target/
+**/node_modules/
+**/dist/
+**/.env
+**/.env.*
+!**/.env.example

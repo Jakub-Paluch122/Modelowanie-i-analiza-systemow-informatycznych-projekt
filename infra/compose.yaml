@@ -1,0 +1,31 @@
+name: masi-km2
+services:
+  db:
+    image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    environment:
+      POSTGRES_DB: ${MASI_DB_NAME:-masi}
+      POSTGRES_USER: ${MASI_DB_USER:-masi}
+      POSTGRES_PASSWORD: ${MASI_DB_PASSWORD:?Ustaw MASI_DB_PASSWORD}
+    volumes:
+      - masi_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  backend:
+    build: ../backend
+    environment:
+      MASI_DB_URL: jdbc:postgresql://db:5432/${MASI_DB_NAME:-masi}
+      MASI_DB_USER: ${MASI_DB_USER:-masi}
+      MASI_DB_PASSWORD: ${MASI_DB_PASSWORD:?Ustaw MASI_DB_PASSWORD}
+      MASI_DEMO_PASSWORD: ${MASI_DEMO_PASSWORD:?Ustaw MASI_DEMO_PASSWORD}
+      SPRING_PROFILES_ACTIVE: demo
+      MASI_COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:${MASI_API_PORT:-8081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  masi_db:
