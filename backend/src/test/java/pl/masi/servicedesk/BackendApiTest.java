@@ -238,7 +238,4 @@ class BackendApiTest {
         assertThatThrownBy(() -> jdbc.update("update ticket set status='CLOSED' where id=101")).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("delete from app_user where id=1")).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
-    @Test void unsupportedWorkflowIsNotReportedAsImplemented() throws Exception {
-        Session session = login("tech1"); mvc.perform(post("/api/v1/tickets/101/accept").session(session.http()).header("X-CSRF-TOKEN", session.csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"version\":1}")).andExpect(status().isNotFound());
-    }
 }

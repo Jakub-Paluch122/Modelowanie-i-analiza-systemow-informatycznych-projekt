@@ -49,4 +49,12 @@ public Ticket(String title, String description, Category category, UserAccount r
     public Integer getVersion() { return version; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+
+    public void assignTo(UserAccount technician, Instant now) {
+        if (status == TicketStatus.NEW) { status = TicketStatus.ACCEPTED; }
+        assignee = technician; updatedAt = now;
+    }
+    public void start(Instant now) { status = TicketStatus.IN_PROGRESS; updatedAt = now; }
+    public void close(CloseReason reason, Instant now) { status = TicketStatus.CLOSED; closeReason = reason; updatedAt = now; }
+    public void changePriority(Priority value, Instant now) { priority = value; updatedAt = now; }
 }

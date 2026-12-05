@@ -52,4 +52,25 @@ public static TicketHistoryEntry created(Ticket ticket, UserAccount actor, Insta
     public UserAccount getNewAssignee() { return newAssignee; }
     public String getReason() { return reason; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public static TicketHistoryEntry statusChanged(Ticket ticket, UserAccount actor, TicketStatus from, TicketStatus to, CloseReason closeReason, String reason, Instant now) {
+        TicketHistoryEntry entry = event(ticket, actor, HistoryType.STATUS_CHANGED, now);
+        entry.oldStatus = from; entry.newStatus = to; entry.closeReason = closeReason; entry.reason = reason;
+        return entry;
+    }
+    public static TicketHistoryEntry assigneeChanged(Ticket ticket, UserAccount actor, UserAccount from, UserAccount to, Instant now) {
+        TicketHistoryEntry entry = event(ticket, actor, HistoryType.ASSIGNEE_CHANGED, now);
+        entry.oldAssignee = from; entry.newAssignee = to;
+        return entry;
+    }
+    public static TicketHistoryEntry priorityChanged(Ticket ticket, UserAccount actor, Priority from, Priority to, Instant now) {
+        TicketHistoryEntry entry = event(ticket, actor, HistoryType.PRIORITY_CHANGED, now);
+        entry.oldPriority = from; entry.newPriority = to;
+        return entry;
+    }
+    private static TicketHistoryEntry event(Ticket ticket, UserAccount actor, HistoryType type, Instant now) {
+        TicketHistoryEntry entry = new TicketHistoryEntry();
+        entry.ticket = ticket; entry.actor = actor; entry.type = type; entry.createdAt = now;
+        return entry;
+    }
 }
