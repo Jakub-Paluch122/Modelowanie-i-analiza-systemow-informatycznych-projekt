@@ -14,12 +14,10 @@ import { ThemeToggle } from '../shared/theme-toggle';
     <main class="login">
       <div class="corner"><app-theme-toggle /></div>
       <div class="panel">
-        <div class="head">
-          <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>
-          <h1>Logowanie</h1>
-          <p>System zgłoszeń serwisowych</p>
-        </div>
+        <div class="brand"><span class="mark" aria-hidden="true">ZS</span><span><b>Zgłoszenia serwisowe</b><small>dział serwisu</small></span></div>
         <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <h1>Logowanie</h1>
+          <p class="lead">System zgłoszeń serwisowych</p>
           @if (auth.sessionExpired()) {
             <p class="banner warn" role="status">Sesja wygasła - zaloguj się ponownie.</p>
           }
@@ -43,20 +41,20 @@ import { ThemeToggle } from '../shared/theme-toggle';
     </main>
   `,
   styles: `
-    .login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
-      background: radial-gradient(1200px 600px at 10% -10%, var(--login-glow-1) 0%, transparent 60%), radial-gradient(900px 500px at 110% 110%, var(--login-glow-2) 0%, transparent 55%), var(--bg); position: relative; }
-    .corner { position: absolute; top: 16px; right: 16px; }
-    .panel { width: 100%; max-width: 400px; }
-    .head { text-align: center; margin-bottom: 18px; }
-    .head p { margin: 4px 0 0; color: var(--muted); }
-    .head h1 { margin-top: 14px; }
-    .logo { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #6366f1, #4338ca); box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35); }
-    .logo svg { width: 24px; height: 24px; }
-    .card { padding: 26px; box-shadow: var(--shadow-lg); }
+    .login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; position: relative; }
+    .corner { position: absolute; top: 14px; right: 14px; }
+    .panel { width: 100%; max-width: 380px; }
+    .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 16px 2px; }
+    .brand b { display: block; font-weight: 600; font-size: 14px; line-height: 1.25; }
+    .brand small { display: block; color: var(--muted); font-size: 11.5px; }
+    .mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 12px; }
+    .card { padding: 24px 24px 20px; }
+    h1 { font-size: 18px; }
+    .lead { margin: 2px 0 20px; color: var(--muted); font-size: 12.5px; }
     label { display: block; margin: 14px 0 6px; }
     label:first-of-type { margin-top: 0; }
-    .wide { width: 100%; margin-top: 22px; min-height: 42px; }
-    .hint { margin: 16px 0 0; text-align: center; }
+    .wide { width: 100%; margin-top: 20px; min-height: 36px; }
+    .hint { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
   `,
 })
 export class LoginPage {

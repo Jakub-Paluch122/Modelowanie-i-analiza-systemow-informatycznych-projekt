@@ -98,6 +98,18 @@ export function statusText(ticket: Pick<TicketView, 'status' | 'closeReason'>): 
   return ticket.status === 'CLOSED' && ticket.closeReason ? `${base} · ${CLOSE_REASON_LABELS[ticket.closeReason]}` : base;
 }
 
+// Numer zgłoszenia do wyświetlenia, np. ZS-0006; w adresach i API zostaje sam identyfikator.
+export function ticketNo(id: number): string {
+  return `ZS-${String(id).padStart(4, '0')}`;
+}
+
+// Etapy na pasku postępu w szczegółach; zgłoszenie zamknięte ma wszystkie etapy za sobą.
+export function stageOf(status: TicketStatus, stage: TicketStatus): 'done' | 'current' | 'todo' {
+  const now = STATUSES.indexOf(status);
+  const at = STATUSES.indexOf(stage);
+  return at < now ? 'done' : at === now ? 'current' : 'todo';
+}
+
 export function historyText(entry: HistoryView): string {
   switch (entry.type) {
     case 'CREATED':

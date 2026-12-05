@@ -25,11 +25,10 @@ const MESSAGES: Record<string, string> = {
   imports: [ReactiveFormsModule, RouterLink],
   template: `
     <div class="page-head">
-      <div>
-        <h1>Nowe zgłoszenie</h1>
-        <p>Opisz problem. Zgłoszenie trafi do kolejki serwisu ze statusem „Nowe”.</p>
-      </div>
+      <h1><span class="crumb">Moje zgłoszenia /</span> Nowe zgłoszenie</h1>
     </div>
+    <div class="page-body">
+    <p class="intro">Opisz problem. Zgłoszenie trafi do kolejki serwisu ze statusem „Nowe”.</p>
     <form class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @if (error()) {
         <p class="banner error" role="alert">{{ error() }}</p>
@@ -56,14 +55,16 @@ const MESSAGES: Record<string, string> = {
         <button type="submit" class="primary" [disabled]="busy()">{{ busy() ? 'Wysyłanie…' : 'Wyślij zgłoszenie' }}</button>
       </div>
     </form>
+    </div>
   `,
   styles: `
-    .form { max-width: 720px; padding: 26px; }
-    label { display: block; margin: 18px 0 6px; }
+    .crumb { color: var(--muted); font-weight: 400; }
+    .intro { max-width: 720px; margin: 0 0 14px; color: var(--muted); }
+    .form { max-width: 720px; padding: 22px 24px; }
+    label { display: block; margin: 16px 0 6px; }
     label:first-of-type { margin-top: 0; }
-    .counter { text-align: right; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
-    .hint { margin: 14px 0 0; }
-    .buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .hint { margin: 12px 0 0; }
+    .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
   `,
 })
 export class NewTicketPage implements OnInit {

@@ -3,7 +3,6 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { describeError } from '../core/api-error';
 import { AuthService } from '../core/auth.service';
 import { ROLE_LABELS, Role } from '../core/models';
-import { initials } from '../shared/initials';
 import { ThemeToggle } from '../shared/theme-toggle';
 
 interface NavItem {
@@ -20,54 +19,70 @@ const NAV: Record<Role, NavItem[]> = {
   TECHNICIAN: [{ path: '/kolejka', label: 'Kolejka' }],
   ADMIN: [{ path: '/zgloszenia', label: 'Wszystkie zgłoszenia' }],
 };
+const SECTION: Record<Role, string> = { REPORTER: 'Zgłoszenia', TECHNICIAN: 'Praca', ADMIN: 'Zgłoszenia' };
 
-// Wspólny układ po zalogowaniu: górny pasek, menu roli, użytkownik i wylogowanie.
+// Wspólny układ po zalogowaniu: boczny panel z menu roli, użytkownikiem, motywem i wylogowaniem.
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeToggle],
   template: `
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a class="brand" routerLink="/"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><span>System zgłoszeń serwisowych</span></a>
+    <div class="app">
+      <aside class="side">
+        <a class="brand" routerLink="/"><span class="mark" aria-hidden="true">ZS</span><span><b>Zgłoszenia serwisowe</b><small>dział serwisu</small></span></a>
+        <div class="sec">{{ section() }}</div>
         <nav aria-label="Menu główne">
           @for (item of nav(); track item.path) {
             <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ item.label }}</a>
           }
         </nav>
         @if (auth.user(); as user) {
-          <div class="account">
-            <app-theme-toggle />
-            <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <div class="me">
             <span class="who"><span class="name">{{ user.displayName }}</span><span class="role">{{ roleLabel() }}</span></span>
-            <button type="button" class="ghost small" (click)="logout()" [disabled]="busy()">Wyloguj</button>
+            <span class="me-actions">
+              <app-theme-toggle />
+              <button type="button" class="ghost small" (click)="logout()" [disabled]="busy()">Wyloguj</button>
+            </span>
           </div>
         }
-      </div>
-    </header>
-    @if (error()) {
-      <div class="page-banner"><p class="banner error" role="alert">{{ error() }}</p></div>
-    }
-    <main class="page"><router-outlet /></main>
+      </aside>
+      <main class="main">
+        @if (error()) {
+          <div class="main-banner"><p class="banner error" role="alert">{{ error() }}</p></div>
+        }
+        <router-outlet />
+      </main>
+    </div>
   `,
   styles: `
-    .topbar { position: sticky; top: 0; z-index: 10; background: var(--topbar-bg); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
-    .topbar-inner { max-width: 1280px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 15px; text-decoration: none; }
-    .brand:hover { text-decoration: none; }
-    .logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: linear-gradient(135deg, #6366f1, #4338ca); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35); }
-    nav { display: flex; gap: 4px; flex-wrap: wrap; }
-    nav a { color: var(--muted); font-weight: 600; padding: 8px 12px; border-radius: 8px; text-decoration: none; }
-    nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
-    nav a.active { background: var(--primary-soft); color: var(--primary); }
-    .account { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-    .who { display: flex; flex-direction: column; line-height: 1.25; }
-    .name { font-weight: 600; font-size: 13.5px; }
+    .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 14px 10px; background: var(--side); border-right: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px; color: var(--text); text-decoration: none; }
+    .brand b { display: block; font-weight: 600; font-size: 14px; line-height: 1.25; }
+    .brand small { display: block; color: var(--muted); font-size: 11.5px; }
+    .mark { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 12px; letter-spacing: 0.02em; }
+    .sec { padding: 12px 8px 6px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+    nav { display: flex; flex-direction: column; gap: 2px; }
+    nav a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--text); opacity: 0.8; text-decoration: none; }
+    nav a:hover { background: var(--surface-2); opacity: 1; }
+    nav a.active { background: var(--surface-2); opacity: 1; font-weight: 600; box-shadow: inset 2px 0 var(--accent); }
+    .me { margin-top: auto; padding: 12px 8px 2px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .who { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+    .name { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .role { color: var(--muted); font-size: 12px; }
-    .page-banner { max-width: 1280px; margin: 16px auto 0; padding: 0 24px; }
+    .me-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .main { min-width: 0; }
+    .main-banner { padding: 14px 24px 0; }
+    @media (max-width: 1360px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-right: none; border-bottom: 1px solid var(--border); }
+      .brand { padding: 4px; }
+      .brand small, .sec { display: none; }
+      nav { flex-direction: row; flex-wrap: wrap; }
+      .me { margin: 0 0 0 auto; padding: 0; border-top: none; flex-direction: row; align-items: center; gap: 10px; }
+    }
     @media (max-width: 640px) {
-      .topbar-inner { padding: 10px 14px; gap: 10px; }
-      .account { margin-left: 0; width: 100%; }
-      .account button { margin-left: auto; }
+      .me { margin-left: 0; width: 100%; justify-content: space-between; }
+      .main-banner { padding: 14px 14px 0; }
     }
   `,
 })
@@ -79,12 +94,14 @@ export class Shell {
     const user = this.auth.user();
     return user ? NAV[user.role] : [];
   });
+  protected readonly section = computed(() => {
+    const user = this.auth.user();
+    return user ? SECTION[user.role] : '';
+  });
   protected readonly roleLabel = computed(() => {
     const user = this.auth.user();
     return user ? ROLE_LABELS[user.role] : '';
   });
-
-  protected readonly initials = computed(() => initials(this.auth.user()?.displayName));
 
   protected async logout(): Promise<void> {
     this.busy.set(true);

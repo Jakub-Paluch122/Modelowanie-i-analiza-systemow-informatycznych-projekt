@@ -1,7 +1,7 @@
 import { Component, ElementRef, afterNextRender, computed, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { textLength } from '../shared/text-length';
-import { PRIORITIES, PRIORITY_LABELS, Priority, TechnicianView, TicketView } from './ticket.models';
+import { PRIORITIES, PRIORITY_LABELS, Priority, TechnicianView, TicketView, ticketNo } from './ticket.models';
 
 export type DialogAction = 'resolve' | 'cancel' | 'reject' | 'assign' | 'priority';
 
@@ -40,7 +40,7 @@ const MAX_TEXT = 2000;
   template: `
     <dialog #dialog (close)="closed.emit()" aria-labelledby="dialog-title">
       <form (ngSubmit)="submit()" novalidate>
-        <span class="ticket-no">Zgłoszenie #{{ ticket().id }}</span>
+        <span class="ticket-no">Zgłoszenie {{ ticketNo(ticket().id) }}</span>
         <h2 id="dialog-title">{{ config().title }}</h2>
         @if (error()) {
           <p class="banner error" role="alert">{{ error() }}</p>
@@ -83,14 +83,13 @@ const MAX_TEXT = 2000;
     </dialog>
   `,
   styles: `
-    dialog { width: min(480px, calc(100vw - 24px)); border: 1px solid var(--border); background: var(--surface); border-radius: 16px; padding: 24px; box-shadow: var(--shadow-lg); color: var(--text); }
-    dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(3px); }
-    .ticket-no { color: var(--muted); font-size: 12.5px; font-weight: 600; }
-    h2 { font-size: 19px; margin: 2px 0 16px; }
+    dialog { width: min(460px, calc(100vw - 24px)); border: 1px solid var(--border-strong); background: var(--surface); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-dialog); color: var(--text); }
+    dialog::backdrop { background: var(--backdrop); }
+    .ticket-no { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+    h2 { font-size: 16px; margin: 2px 0 14px; }
     label { display: block; margin-bottom: 6px; }
-    .counter { text-align: right; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
     .hint { margin: 12px 0 0; }
-    .buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+    .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
   `,
 })
 export class ActionDialog {
@@ -105,6 +104,7 @@ export class ActionDialog {
 
   protected readonly priorityLabels = PRIORITY_LABELS;
   protected readonly textLength = textLength;
+  protected readonly ticketNo = ticketNo;
   protected readonly text = signal('');
   protected readonly assigneeId = signal<number | null>(null);
   protected readonly priority = signal<Priority | null>(null);

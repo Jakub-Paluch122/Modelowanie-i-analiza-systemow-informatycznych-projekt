@@ -8,8 +8,9 @@ import { PlDatePipe } from '../shared/pl-date.pipe';
 import { ActionDialog, DialogAction, DialogResult } from './action-dialog';
 import { performAction } from './action-runner';
 import { TicketAction, availableActions } from './ticket-actions';
+import { PriorityMark, StatusBadge } from './ticket-marks';
 import {
-  CategoryView, PRIORITIES, PRIORITY_LABELS, Page, Priority, STATUSES, STATUS_LABELS, TechnicianView, TicketStatus, TicketView, statusText,
+  CategoryView, PRIORITIES, PRIORITY_LABELS, Page, Priority, STATUSES, STATUS_LABELS, TechnicianView, TicketStatus, TicketView, ticketNo,
 } from './ticket.models';
 import { TicketsService } from './tickets.service';
 
@@ -21,9 +22,9 @@ const TITLES: Record<ListMode, string> = {
   admin: 'Wszystkie zgłoszenia',
 };
 const SUBTITLES: Record<ListMode, string> = {
-  reporter: 'Twoje zgłoszenia i ich aktualny status.',
-  technician: 'Nowe zgłoszenia i zgłoszenia przydzielone do Ciebie, od najpilniejszych.',
-  admin: 'Wszystkie zgłoszenia w systemie: przydział, priorytety i odrzucanie.',
+  reporter: 'status i historia Twoich zgłoszeń',
+  technician: 'nowe i przydzielone do Ciebie, od najpilniejszych',
+  admin: 'przydział, priorytety i odrzucanie',
 };
 const EMPTY: Record<ListMode, string> = {
   reporter: 'Nie masz jeszcze zgłoszeń.',
@@ -34,36 +35,19 @@ const EMPTY: Record<ListMode, string> = {
 // Listy zgłaszającego, kolejka serwisanta i lista administratora. Zakres widoczności i kolejność ustala backend.
 @Component({
   selector: 'app-ticket-list-page',
-  imports: [FormsModule, RouterLink, Pager, PlDatePipe, ActionDialog],
+  imports: [FormsModule, RouterLink, Pager, PlDatePipe, ActionDialog, StatusBadge, PriorityMark],
   template: `
     <div class="page-head">
-      <div>
-        <h1>{{ title() }}</h1>
-        <p>{{ subtitle() }}</p>
-      </div>
-      @if (mode() === 'reporter') {
-        <a class="button primary" routerLink="/nowe-zgloszenie">+ Nowe zgłoszenie</a>
-      }
-    </div>
-
-    @if (mode() === 'technician') {
-      <div class="tabs" role="tablist" aria-label="Status">
+      <h1>{{ title() }} <span class="sub">· {{ subtitle() }}</span></h1>
+      <div class="seg" role="tablist" aria-label="Status">
         <button type="button" role="tab" [attr.aria-selected]="status() === null" [class.current]="status() === null" (click)="setStatus(null)">Wszystkie</button>
         @for (s of statuses; track s) {
           <button type="button" role="tab" [attr.aria-selected]="status() === s" [class.current]="status() === s" (click)="setStatus(s)">{{ statusLabels[s] }}</button>
         }
       </div>
-    }
+    </div>
 
-    <form class="filters card" (ngSubmit)="load(0)">
-      @if (mode() !== 'technician') {
-        <label>Status
-          <select name="status" [ngModel]="status()" (ngModelChange)="status.set($event)">
-            <option [ngValue]="null">Wszystkie</option>
-            @for (s of statuses; track s) { <option [ngValue]="s">{{ statusLabels[s] }}</option> }
-          </select>
-        </label>
-      }
+    <form class="filters" (ngSubmit)="load(0)">
       <label>Kategoria
         <select name="category" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
           <option [ngValue]="null">Wszystkie</option>
@@ -85,8 +69,12 @@ const EMPTY: Record<ListMode, string> = {
         </label>
       }
       <button type="submit">Filtruj</button>
+      @if (mode() === 'reporter') {
+        <a class="button primary new" routerLink="/nowe-zgloszenie">+ Nowe zgłoszenie</a>
+      }
     </form>
 
+    <div class="page-body">
     @if (message()) {
       <p class="banner" [class.error]="messageIsError()" role="status">{{ message() }}</p>
     }
@@ -102,29 +90,26 @@ const EMPTY: Record<ListMode, string> = {
             <thead>
               <tr>
                 @if (mode() === 'technician') { <th>Priorytet</th> }
-                <th>Nr</th><th>Tytuł</th><th>Kategoria</th><th>Status</th>
+                <th>Nr</th><th>Tytuł</th><th>Status</th>
                 @if (mode() !== 'technician') { <th>Priorytet</th> }
-                @if (mode() === 'admin') { <th>Zgłaszający</th> }
                 <th>Serwisant</th><th>Utworzono</th>
-                @if (mode() !== 'reporter') { <th>Akcje</th> }
+                @if (mode() !== 'reporter') { <th class="actions-head"><span class="visually-hidden">Akcje</span></th> }
               </tr>
             </thead>
             <tbody>
               @for (t of p.items; track t.id) {
                 <tr>
-                  @if (mode() === 'technician') { <td data-label="Priorytet"><span class="prio" [attr.data-priority]="t.priority">{{ priorityLabels[t.priority] }}</span></td> }
-                  <td data-label="Nr" class="num">#{{ t.id }}</td>
-                  <td data-label="Tytuł"><a [routerLink]="['/zgloszenie', t.id]">{{ t.title }}</a></td>
-                  <td data-label="Kategoria">{{ t.categoryName }}</td>
-                  <td data-label="Status"><span class="badge" [attr.data-status]="t.status">{{ statusText(t) }}</span></td>
-                  @if (mode() !== 'technician') { <td data-label="Priorytet"><span class="prio" [attr.data-priority]="t.priority">{{ priorityLabels[t.priority] }}</span></td> }
-                  @if (mode() === 'admin') { <td data-label="Zgłaszający">{{ t.reporterName }}</td> }
-                  <td data-label="Serwisant" [class.muted]="!t.assigneeName">{{ assigneeText(t) }}</td>
+                  @if (mode() === 'technician') { <td data-label="Priorytet"><app-priority-mark [priority]="t.priority" /></td> }
+                  <td data-label="Nr" class="num">{{ ticketNo(t.id) }}</td>
+                  <td data-label="Tytuł" class="title"><a [routerLink]="['/zgloszenie', t.id]">{{ t.title }}</a><small>{{ t.categoryName }}@if (mode() === 'admin') { · {{ t.reporterName }} }</small></td>
+                  <td data-label="Status"><app-status-badge [status]="t.status" [closeReason]="t.closeReason" /></td>
+                  @if (mode() !== 'technician') { <td data-label="Priorytet"><app-priority-mark [priority]="t.priority" /></td> }
+                  <td data-label="Serwisant" class="person" [class.muted]="!t.assigneeName">{{ assigneeText(t) }}</td>
                   <td data-label="Utworzono" class="date">{{ t.createdAt | plDate }}</td>
                   @if (mode() !== 'reporter') {
                     <td data-label="Akcje" class="actions">
                       @for (a of rowActions(t); track a) {
-                        <button type="button" class="small" [class.primary]="a === 'accept' || a === 'start'" [class.danger]="a === 'reject'" [disabled]="busyId() === t.id" (click)="rowAction(t, a)">{{ rowLabel(t, a) }}</button>
+                        <button type="button" class="small" [class.primary]="a === 'accept' || a === 'start' || (a === 'assign' && t.status === 'NEW')" [class.danger]="a === 'reject'" [disabled]="busyId() === t.id" (click)="rowAction(t, a)">{{ rowLabel(t, a) }}</button>
                       }
                       @if (rowActions(t).length === 0) {
                         <a class="button small" [routerLink]="['/zgloszenie', t.id]">Otwórz</a>
@@ -139,6 +124,7 @@ const EMPTY: Record<ListMode, string> = {
         <app-pager [page]="p.page" [totalPages]="p.totalPages" [totalItems]="p.totalItems" (pageChange)="load($event)" />
       }
     }
+    </div>
 
     @if (dialog(); as d) {
       <app-action-dialog [action]="d.action" [ticket]="d.ticket" [technicians]="technicians()" [busy]="busyId() === d.ticket.id"
@@ -146,26 +132,36 @@ const EMPTY: Record<ListMode, string> = {
     }
   `,
   styles: `
-    .filters { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 18px; }
-    .filters label { display: flex; flex-direction: column; gap: 6px; min-width: 170px; flex: 1 1 170px; max-width: 240px; }
-    .tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: 14px; background: var(--tabs-bg); border-radius: 11px; }
-    .tabs button { min-height: 32px; border: none; background: transparent; color: var(--muted); padding: 0 14px; border-radius: 8px; }
-    .tabs button:hover { background: var(--tab-hover); color: var(--text); }
-    .tabs button.current { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
-    .num { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .date { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-    td[data-label="Tytuł"] { min-width: 190px; }
-    td[data-label="Zgłaszający"], td[data-label="Serwisant"] { min-width: 120px; }
-    .actions { white-space: nowrap; text-align: right; }
-    .actions button + button { margin-left: 6px; }
-    @media (max-width: 1240px) {
-      .actions button { display: flex; width: 100%; }
-      .actions button + button { margin: 6px 0 0; }
-      td[data-label="Tytuł"] { min-width: 170px; }
-    }
+    .sub { color: var(--muted); font-weight: 400; font-size: 13px; }
+    .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; }
+    .seg button { min-height: 26px; padding: 0 10px; border: none; border-radius: 5px; background: transparent; color: var(--muted); font-weight: 500; }
+    .seg button:hover { background: var(--surface-2); color: var(--text); }
+    .seg button.current { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--border-strong); }
+    .filters { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; padding: 10px 24px; border-bottom: 1px solid var(--border); }
+    .filters label { display: flex; flex-direction: column; gap: 4px; flex: 0 1 190px; min-width: 150px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+    .filters select { min-height: 30px; padding: 4px 8px; font-size: 12.5px; }
+    .filters button, .filters .button { min-height: 30px; }
+    .filters .new { margin-left: auto; }
+    .num { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+    td.title { min-width: 220px; padding-top: 6px; padding-bottom: 6px; }
+    .title a { display: block; overflow-wrap: anywhere; }
+    .title small { display: block; color: var(--muted); font-size: 12px; }
+    .person { min-width: 130px; }
+    .date { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .actions-head { width: 1%; }
+    .actions { white-space: nowrap; text-align: right; padding-top: 6px; padding-bottom: 6px; }
+    .actions button { display: flex; width: 100%; }
+    .actions button + button { margin-top: 4px; }
     @media (max-width: 640px) {
-      .filters label { max-width: none; }
-      .actions { text-align: right; }
+      .page-head .seg { width: 100%; }
+      .filters { padding: 10px 14px; }
+      .filters label { flex: 1 1 140px; }
+      .filters .new { margin-left: 0; }
+      td.title { display: block; min-width: 0; text-align: left; }
+      td.title::before { display: block; margin-bottom: 2px; }
+      .actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+      .actions button { display: inline-flex; width: auto; }
+      .actions button + button { margin: 0; }
     }
   `,
 })
@@ -180,7 +176,7 @@ export class TicketListPage implements OnInit {
   protected readonly priorities = PRIORITIES;
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly priorityLabels = PRIORITY_LABELS;
-  protected readonly statusText = statusText;
+  protected readonly ticketNo = ticketNo;
 
   protected readonly status = signal<TicketStatus | null>(null);
   protected readonly categoryId = signal<number | null>(null);
@@ -287,7 +283,7 @@ export class TicketListPage implements OnInit {
       }
       await this.load(this.page()?.page ?? 0);
       this.messageIsError.set(false);
-      this.message.set(`Zapisano zmianę zgłoszenia #${t.id}.`); // Komunikat po odświeżeniu listy.
+      this.message.set(`Zapisano zmianę zgłoszenia ${ticketNo(t.id)}.`); // Komunikat po odświeżeniu listy.
       return;
     }
     if (this.dialog() && Object.keys(outcome.fields).length > 0) {

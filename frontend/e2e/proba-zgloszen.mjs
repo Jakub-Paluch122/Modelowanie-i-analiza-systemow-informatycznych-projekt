@@ -8,6 +8,7 @@ const b = await openBrowser(outDir, 9334);
 const { check, waitFor, go, path, text, shot, login, js, type, click } = b;
 const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
 const has = (s) => `document.body.innerText.includes(${JSON.stringify(s)})`;
+const priority = () => js('document.querySelector(".meta .prio")?.dataset.priority'); // Priorytet z panelu danych zgłoszenia.
 
 async function createTicket(title) {
   await go('/nowe-zgloszenie');
@@ -49,7 +50,7 @@ try {
   const idA = Number(pathA.split('/').pop());
   const detailsA = await text();
   check('Utworzenie: nowe zgłoszenie ma status „Nowe”, priorytet normalny i wpis „Utworzenie”',
-    detailsA.includes('Nowe') && detailsA.includes('Priorytet: Normalny') && detailsA.includes('Utworzenie: Nowe, priorytet normalny'), pathA);
+    detailsA.includes('Nowe') && (await priority()) === 'NORMAL' && detailsA.includes('Utworzenie: Nowe, priorytet normalny'), pathA);
   check('Macierz: zgłaszający przy nowym zgłoszeniu ma „Anuluj zgłoszenie” i komentarz', detailsA.includes('Anuluj zgłoszenie') && await js('!!document.querySelector("#comment")'));
 
   await type('#comment', 'Drukarka stoi przy oknie.');
@@ -69,9 +70,8 @@ try {
 
   await go('/moje-zgloszenia');
   await waitFor('!!document.querySelector("tbody")', 'lista po utworzeniu');
-  check('Moje zgłoszenia: najnowsze zgłoszenie jest na górze listy', (await js('document.querySelector("tbody tr td:nth-child(2)").innerText')) === titleB);
-  await b.selectByText('select[name=status]', 'Zamknięte');
-  await click('Filtruj');
+  check('Moje zgłoszenia: najnowsze zgłoszenie jest na górze listy', (await js('document.querySelector("tbody tr td:nth-child(2) a").innerText')) === titleB);
+  await click('Zamknięte');
   await waitFor(`${has(titleB)} && !${has(titleA)}`, 'filtr statusu');
   check('Moje zgłoszenia: filtr statusu „Zamknięte” pokazuje tylko zamknięte zgłoszenia',
     await js('[...document.querySelectorAll("tbody tr .badge")].every((s) => s.dataset.status === "CLOSED")'));
@@ -111,7 +111,7 @@ try {
   await b.selectByText('dialog[open] select', 'Wysoki');
   await dialogConfirm();
   await saved();
-  check('Priorytet: zmiana priorytetu i wpis w historii', (await text()).includes('Priorytet: Wysoki') && (await text()).includes('Priorytet: Normalny → Wysoki'));
+  check('Priorytet: zmiana priorytetu i wpis w historii', (await priority()) === 'HIGH' && (await text()).includes('Priorytet: Normalny → Wysoki'));
 
   await click('Rozwiąż');
   await dialogConfirm('');
@@ -203,7 +203,7 @@ try {
   await waitFor(has('Zgłoszenie zmieniło się w międzyczasie'), 'komunikat konfliktu');
   const conflict = await text();
   check('Konflikt wersji: konflikt 409 pokazuje komunikat i odświeża dane (priorytet niski)',
-    changed.status === 200 && conflict.includes('Priorytet: Niski'), `PATCH serwisanta: ${changed.status}`);
+    changed.status === 200 && conflict.includes('Zgłoszenie zmieniło się w międzyczasie') && (await priority()) === 'LOW', `PATCH serwisanta: ${changed.status}`);
   await shot('07-konflikt');
   await js('document.querySelector("dialog[open]")?.close()');
 

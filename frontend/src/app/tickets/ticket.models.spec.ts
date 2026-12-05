@@ -1,5 +1,5 @@
 import { formatPlDate } from '../shared/pl-date.pipe';
-import { HistoryView, historyText, statusText } from './ticket.models';
+import { HistoryView, historyText, stageOf, statusText, ticketNo } from './ticket.models';
 
 const entry = (fields: Partial<HistoryView>): HistoryView => ({
   id: 1, ticketId: 101, actorId: 3, actorName: 'T1', type: 'CREATED', oldStatus: null, newStatus: null,
@@ -11,6 +11,18 @@ describe('teksty zgłoszeń', () => {
   it('status zamknięty pokazuje powód zamknięcia', () => {
     expect(statusText({ status: 'CLOSED', closeReason: 'CANCELLED' })).toBe('Zamknięte · anulowane');
     expect(statusText({ status: 'IN_PROGRESS', closeReason: null })).toBe('W realizacji');
+  });
+
+  it('numer zgłoszenia ma prefiks ZS i co najmniej cztery cyfry', () => {
+    expect(ticketNo(6)).toBe('ZS-0006');
+    expect(ticketNo(12345)).toBe('ZS-12345');
+  });
+
+  it('etapy przed bieżącym statusem są zakończone', () => {
+    expect(stageOf('ACCEPTED', 'NEW')).toBe('done');
+    expect(stageOf('ACCEPTED', 'ACCEPTED')).toBe('current');
+    expect(stageOf('ACCEPTED', 'CLOSED')).toBe('todo');
+    expect(stageOf('CLOSED', 'IN_PROGRESS')).toBe('done');
   });
 
   it('opisuje wpisy historii', () => {
